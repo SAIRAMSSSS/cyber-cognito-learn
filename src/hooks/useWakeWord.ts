@@ -34,45 +34,42 @@ export const useWakeWord = (wakeWord: string = 'joker', onWakeDetected: () => vo
 
     recognition.onstart = () => {
       setIsListening(true);
-      console.log('Wake word detection started');
     };
 
     recognition.onresult = (event: any) => {
-      const transcript = Array.from(event.results as any)
-        .map((result: any) => result[0].transcript.toLowerCase())
-        .join(' ');
-
-      console.log('Transcript:', transcript);
-
+      const current = event.resultIndex;
+      const transcript = event.results[current][0].transcript.toLowerCase().trim();
+      
       if (transcript.includes(wakeWord.toLowerCase())) {
-        console.log('Wake word detected!');
-        setIsActive(true);
+        console.log('Wake word detected:', wakeWord);
+        toast({
+          title: "Wake Word Detected",
+          description: `"${wakeWord}" detected! Starting AI assistant...`,
+        });
         onWakeDetected();
-        
-        // Deactivate after 30 seconds
-        setTimeout(() => setIsActive(false), 30000);
       }
     };
 
     recognition.onerror = (event: any) => {
       console.error('Speech recognition error:', event.error);
-      if (event.error === 'no-speech') {
-        // Restart on no-speech
-        if (isListening) {
-          recognition.start();
-        }
+      if (event.error === 'no-speech' || event.error === 'audio-capture') {
+        // Add 500ms delay before restarting
+        setTimeout(() => {
+          if (isActive) {
+            recognition.start();
+          }
+        }, 500);
       }
     };
 
     recognition.onend = () => {
-      // Auto-restart if still supposed to be listening
-      if (isListening) {
-        try {
+      setIsListening(false);
+      // Add 500ms delay before restarting
+      setTimeout(() => {
+        if (isActive) {
           recognition.start();
-        } catch (e) {
-          console.log('Recognition restart failed:', e);
         }
-      }
+      }, 500);
     };
 
     recognitionRef.current = recognition;
@@ -82,36 +79,27 @@ export const useWakeWord = (wakeWord: string = 'joker', onWakeDetected: () => vo
         recognitionRef.current.stop();
       }
     };
-  }, [wakeWord, onWakeDetected, toast]);
+  }, [wakeWord, isActive, toast, onWakeDetected]);
 
-  const startListening = async () => {
-    try {
-      // Request microphone permission
-      await navigator.mediaDevices.getUserMedia({ audio: true });
-      
-      if (recognitionRef.current) {
-        recognitionRef.current.start();
-        toast({
-          title: "Wake Word Active",
-          description: `Say "${wakeWord}" to activate the robot`,
-        });
-      }
-    } catch (error) {
+  const startListening = () => {
+    if (recognitionRef.current && !isActive) {
+      setIsActive(true);
+      recognitionRef.current.start();
       toast({
-        title: "Microphone Access Denied",
-        description: "Please allow microphone access for wake word detection",
-        variant: "destructive"
+        title: "Wake Word Detection Active",
+        description: `Say "${wakeWord}" to activate the AI assistant`,
       });
     }
   };
 
   const stopListening = () => {
     if (recognitionRef.current) {
+      setIsActive(false);
       recognitionRef.current.stop();
       setIsListening(false);
       toast({
-        title: "Wake Word Disabled",
-        description: "Robot will not respond to wake word",
+        title: "Wake Word Detection Stopped",
+        description: "Voice activation has been disabled",
       });
     }
   };
@@ -120,6 +108,6 @@ export const useWakeWord = (wakeWord: string = 'joker', onWakeDetected: () => vo
     isListening,
     isActive,
     startListening,
-    stopListening
+    stopListening,
   };
 };
