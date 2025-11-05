@@ -1,5 +1,5 @@
 import { useState, useEffect, useRef } from 'react';
-import * as faceapi from 'face-api.js';
+import * as faceapi from '@vladmandic/face-api';
 import { useToast } from '@/hooks/use-toast';
 
 interface EmotionResult {
@@ -25,7 +25,7 @@ export const useEmotionDetection = () => {
         console.log('Loading face-api.js models...');
         
         // Load models from CDN
-        const MODEL_URL = 'https://cdn.jsdelivr.net/npm/@vladmandic/face-api/model';
+        const MODEL_URL = 'https://cdn.jsdelivr.net/npm/@vladmandic/face-api/model/';
         
         await Promise.all([
           faceapi.nets.tinyFaceDetector.loadFromUri(MODEL_URL),
